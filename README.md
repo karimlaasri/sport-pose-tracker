@@ -1,65 +1,87 @@
 # Sport-Pose-Tracker
 
-Progressive Web App for recording a training movement, detecting body keypoints in the browser, calculating joint angles, and saving the resulting video and pose data for later review.
+Sport-Pose-Tracker is a Progressive Web App for recording a training movement, detecting body keypoints directly in the browser, calculating joint angles, and saving the resulting video and pose data for later review.
 
-The official project title is **Sport-Pose-Tracker**. The application interface uses the shorter name **Pose Tracker**.
+The official project title is **Sport-Pose-Tracker**.  
+Inside the application, the shorter name **Pose Tracker** is used.
 
 ## Project Status
 
-The main implementation is complete and was tested locally in development mode and through the Docker/Nginx setup.
+The main implementation is complete and was tested locally in development mode and with the Docker/Nginx setup.
 
-Implemented functionality includes:
+The current version includes:
 
 - user authentication with Supabase Auth
 - consent handling before camera recording
-- camera start/stop in the browser
+- camera start and stop in the browser
 - live pose detection with TensorFlow.js MoveNet
 - canvas overlay for detected keypoints
 - knee, hip, and shoulder angle calculation
-- WebM video recording with `MediaRecorder`
+- WebM video recording with the browser `MediaRecorder` API
 - session and sample storage in Supabase
-- signed video upload URL endpoint in the Express backend
+- signed upload URL endpoint in the Express backend
 - archive view for saved sessions
 - playback with pose overlay and angle chart
-- JSON/CSV/video export from the archive
+- JSON, CSV, and video export from the archive
 - PWA manifest and service worker
-- Docker-based frontend/backend deployment with Nginx proxying `/api` to the backend
+- Docker-based frontend/backend setup with Nginx proxying `/api` requests to the backend
 
-Some areas are intentionally documented as future production hardening, especially stricter database policies and full deployment automation.
+Some parts are documented as future production hardening, especially stricter production database policies, HTTPS deployment, and extended CI/CD automation.
 
 ## Architecture Overview
 
-```text
-Browser / React PWA
-        |
-        | camera stream + user interaction
-        v
-TensorFlow.js MoveNet pose detection
-        |
-        | keypoints
-        v
-Angle calculation + sampling
-        |
-        | samples + recorded video
-        v
-Express backend: /api/getUploadUrl
-        |
-        | signed upload URL
-        v
-Supabase Storage + PostgreSQL
-        |
-        v
-Archive playback with overlay and chart
+The application is divided into three main parts:
+
+1. **Frontend**
+   - React + Vite + TypeScript PWA
+   - Handles camera access, recording, pose detection, angle calculation, and archive playback
+
+2. **Backend**
+   - Small Express API
+   - Provides health checking and signed upload URL generation for video uploads
+
+3. **Supabase**
+   - Authentication
+   - PostgreSQL tables for session metadata and pose samples
+   - Storage bucket for recorded videos
+
+```mermaid
+flowchart TD
+    A[User in Browser] --> B[React PWA]
+
+    B --> C[Camera Stream]
+    C --> D[TensorFlow.js MoveNet]
+    D --> E[Detected Keypoints]
+    E --> F[Angle Calculation]
+    F --> G[Pose Samples]
+
+    B --> H[MediaRecorder]
+    H --> I[Recorded WebM Video]
+
+    B --> J[Express Backend]
+    J --> K[Signed Upload URL]
+
+    I --> L[Supabase Storage]
+    G --> M[Supabase PostgreSQL]
+    B --> M
+
+    L --> N[Archive Playback]
+    M --> N
+    N --> O[Video Replay with Pose Overlay and Angle Chart]
 ```
+
+During a recording, the browser reads the webcam stream and runs MoveNet locally with TensorFlow.js. The detected keypoints are used to calculate knee, hip, and shoulder angles. At the same time, the video is recorded with the browser `MediaRecorder` API.
+
+After the recording stops, the frontend requests a signed upload URL from the Express backend, uploads the video to Supabase Storage, and stores the session metadata and angle samples in Supabase PostgreSQL. The archive view later loads both the saved video and the stored samples to replay the session with pose overlay and an angle chart.
 
 ## Repository Structure
 
 ```text
 sport-pose-tracker/
-├── backend/                 # Express API for health check and signed upload URLs
+├── backend/                 # Express backend API
 ├── frontend/                # React + TypeScript + Vite PWA
-│   ├── src/                 # application source code
-│   ├── cypress/             # Cypress E2E smoke test
+│   ├── src/                 # frontend source code
+│   ├── cypress/             # Cypress E2E tests
 │   └── nginx.conf           # Nginx config for SPA fallback and API proxy
 ├── Dockerfile.backend
 ├── Dockerfile.frontend
@@ -74,14 +96,16 @@ sport-pose-tracker/
 
 ## Tech Stack
 
-| Layer | Technology |
+| Area | Technology |
 |---|---|
 | Frontend | React, TypeScript, Vite |
 | PWA | vite-plugin-pwa, service worker, web manifest |
 | Pose detection | TensorFlow.js, `@tensorflow-models/pose-detection`, MoveNet |
 | Recording | Browser `MediaRecorder`, WebM |
 | Backend | Node.js, Express, TypeScript |
-| Storage/database | Supabase Auth, PostgreSQL, Supabase Storage |
+| Authentication | Supabase Auth |
+| Database | Supabase PostgreSQL |
+| Storage | Supabase Storage |
 | Deployment | Docker, Docker Compose, Nginx |
 | Testing | Jest, Cypress |
 
@@ -89,21 +113,48 @@ sport-pose-tracker/
 
 ### Live Tracking
 
-The frontend loads MoveNet in the browser and uses the webcam stream to detect human pose keypoints. The detected keypoints are drawn on a canvas overlay and used to calculate knee, hip, and shoulder angles.
+The frontend loads MoveNet in the browser and uses the webcam stream to detect human pose keypoints. These keypoints are drawn on a canvas overlay and are also used to calculate selected joint angles.
 
-### Recording and Persistence
+The currently calculated angles are:
 
-A recording session creates a video file and a set of timestamped angle/keypoint samples. The backend generates a signed upload URL so that the video can be uploaded to Supabase Storage. Session metadata is stored in the `sessions` table, while pose samples are stored in the `samples` table.
+- left and right knee
+- left and right hip
+- left and right shoulder
+
+### Recording
+
+A recording session contains two connected parts:
+
+- the recorded WebM video
+- timestamped pose samples containing angles and keypoints
+
+The video is recorded with the browser `MediaRecorder` API. The pose samples are collected during the same session so that they can later be replayed together with the video.
+
+### Persistence
+
+The backend provides a signed upload URL endpoint. This allows the frontend to upload the recorded video directly to Supabase Storage.
+
+Session metadata is stored in the `sessions` table. Pose samples are stored in the `samples` table.
 
 ### Archive and Playback
 
-Saved sessions can be reviewed in the archive view. The stored video is loaded through a signed URL, and the saved pose samples are used to draw the overlay again during playback. A simple angle chart shows knee angles over time.
+Saved sessions can be opened from the archive view. The archive loads the stored video and the related pose samples. During playback, the application redraws the saved keypoints as an overlay and shows an angle chart for the recorded movement.
+
+### Export
+
+The archive provides export options for saved recordings and pose data.
+
+Supported exports include:
+
+- video file
+- JSON pose data
+- CSV angle timeline
 
 ## Quick Start
 
-For detailed setup instructions, see [INSTALLATION.md](INSTALLATION.md).
+Detailed setup instructions are available in [INSTALLATION.md](INSTALLATION.md).
 
-Local development uses two services:
+### Backend
 
 ```bash
 cd backend
@@ -111,40 +162,65 @@ npm install
 npm run dev
 ```
 
+The backend runs on:
+
+```text
+http://localhost:4000
+```
+
+Health check:
+
+```text
+http://localhost:4000/api/health
+```
+
+### Frontend
+
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-The Vite frontend runs on:
+The frontend runs on:
 
 ```text
 http://localhost:5173
 ```
 
-The backend health endpoint runs on:
+## Environment Variables
 
-```text
-http://localhost:4000/api/health
+Environment variables are not committed to the repository.
+
+The frontend requires Supabase configuration, for example:
+
+```env
+VITE_SUPABASE_URL=your_supabase_project_url
+VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
 ```
+
+The backend requires its own environment configuration for creating signed upload URLs.
+
+Example files can be provided as `.env.example` files. Real `.env` files should stay local and must not be pushed to Git.
 
 ## Docker Usage
 
-The Docker setup builds the backend and serves the frontend through Nginx.
+The project can also be started with Docker Compose.
 
 ```bash
 docker compose build
 docker compose up -d
 ```
 
-The containerized application is available at:
+The containerized frontend is available at:
 
 ```text
 http://localhost:8080
 ```
 
-The Nginx proxy forwards API requests to the backend:
+The Nginx container serves the built frontend and forwards API requests to the backend.
+
+Example health check through the frontend/Nginx container:
 
 ```text
 http://localhost:8080/api/health
@@ -156,11 +232,35 @@ Stop the containers with:
 docker compose down
 ```
 
+## API
+
+The backend API is documented in [API.md](API.md).
+
+Implemented endpoints:
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/health` | Checks whether the backend is running |
+| POST | `/api/getUploadUrl` | Creates a signed upload URL for a recorded video |
+
+## Database Overview
+
+The application uses two main database tables:
+
+| Table | Purpose |
+|---|---|
+| `sessions` | Stores metadata for each recording session |
+| `samples` | Stores timestamped angle and keypoint samples for a session |
+
+A session contains general information such as date, sport type, consent flag, duration, user, and video path.
+
+A sample contains the timestamp of the measurement, calculated joint angles, and the detected keypoints for that moment.
+
 ## Testing
 
-A detailed test report is available in [TESTING.md](TESTING.md).
+A detailed test overview is available in [TESTING.md](TESTING.md).
 
-Common commands:
+Common frontend commands:
 
 ```bash
 cd frontend
@@ -170,31 +270,39 @@ npm run test:e2e
 npm run build
 ```
 
-The automated tests currently cover the deterministic pose-math module and a Cypress browser smoke test. Camera access, recording, upload, archive playback, and overlay behavior were additionally verified manually because they depend on browser permissions, device behavior, and external services.
+The automated tests currently focus on deterministic frontend logic and a Cypress smoke test. Camera access, recording, upload, archive playback, and overlay synchronization were also tested manually because they depend on browser permissions, device behavior, video timing, and external services.
 
-## API
+## Documentation
 
-The backend API is documented in [API.md](API.md).
+Additional documentation files:
 
-Implemented endpoints:
-
-- `GET /api/health`
-- `POST /api/getUploadUrl`
-
-## Developer Notes
-
-The implementation details and main data flow are documented in [DEVELOPER.md](DEVELOPER.md).
+| File | Content |
+|---|---|
+| [INSTALLATION.md](INSTALLATION.md) | Local setup, Docker setup, and deployment notes |
+| [API.md](API.md) | Backend endpoint documentation |
+| [DEVELOPER.md](DEVELOPER.md) | Code structure and implementation notes |
+| [TESTING.md](TESTING.md) | Test strategy and test commands |
+| [CI_CD.md](CI_CD.md) | CI/CD notes and future deployment automation |
 
 ## Security and Privacy Notes
 
-The application requires user consent before recording. Supabase Auth is used to identify users, and video data is uploaded directly to Supabase Storage instead of being permanently stored on the VPS/backend server.
+The application asks for user consent before recording. The consent flag is saved together with the session metadata.
 
-Row Level Security is enabled in the database schema for `sessions` and `samples`, with authenticated user-specific policies. The current development schema also contains anonymous policies that were useful while building and testing the application. Before using the application as a production system with real external users, those anonymous policies should be removed or restricted.
+Videos are uploaded to Supabase Storage instead of being permanently stored on the backend server. The backend only creates a signed upload URL.
+
+Supabase Auth is used to identify users. Row Level Security is enabled for the database tables. Before using the project as a real production system with external users, the database policies should be reviewed and restricted for a production environment.
+
+Environment variables such as Supabase URLs and API keys must not be committed to the repository.
 
 ## Known Limitations and Future Work
 
-- Automated coverage focuses on the deterministic pose-math module; hardware/browser-dependent behavior is tested manually.
+- The current version focuses on one sport flow, mainly squat-style movement analysis.
+- More sport types could be added later.
 - TensorFlow.js and MoveNet increase the frontend bundle size.
-- The project currently focuses on one sport flow (`squat`). More sport types could be added later.
-- CI/CD deployment automation is documented as a project extension and can be expanded further.
-- Production hardening should include stricter database policies, HTTPS deployment, and more complete end-to-end tests with mocked browser APIs.
+- Some browser and camera behavior must be tested manually because it depends on the device.
+- Production deployment should include HTTPS, stricter database policies, and more complete deployment automation.
+- CI/CD can be extended with a full build, test, image publish, and server deployment pipeline.
+
+## Submission Notes
+
+The project is intended as a practical implementation of a browser-based pose tracking system. The main focus is the complete data flow from camera recording, through browser-based pose analysis, to persistent storage and archive playback.
