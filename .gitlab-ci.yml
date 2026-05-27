@@ -1,0 +1,28 @@
+stages:
+  - test
+  - build
+
+frontend_tests:
+  stage: test
+  image: node:20
+  script:
+    - cd frontend
+    - npm ci
+    - npm test
+    - npm run test:coverage
+
+frontend_build:
+  stage: build
+  image: node:20
+  script:
+    - cd frontend
+    - npm ci
+    - npm run build
+
+backend_build:
+  stage: build
+  image: node:20
+  script:
+    - cd backend
+    - npm ci
+    - npm run build

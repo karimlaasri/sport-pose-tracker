@@ -1,0 +1,26 @@
+# Git data
+.git
+.gitignore
+
+# Dependencies
+**/node_modules
+
+# Build output
+**/dist
+**/dev-dist
+**/coverage
+
+# Test artifacts
+frontend/cypress/screenshots
+frontend/cypress/videos
+
+# Local environment files
+**/.env
+**/.env.local
+**/.env.*.local
+
+# Local archives and temporary files
+*.zip
+*.log
+.DS_Store
+Thumbs.db

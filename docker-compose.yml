@@ -1,0 +1,22 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    image: sport-pose-tracker-backend
+    container_name: sport-pose-tracker-backend
+    env_file:
+      - ./backend/.env
+    ports:
+      - "4000:4000"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    image: sport-pose-tracker-frontend
+    container_name: sport-pose-tracker-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
