@@ -9,6 +9,8 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   const [password, setPassword] = useState("");
 
   const [message, setMessage] = useState<string>("");
+  
+  const [authMode, setAuthMode] = useState<"login" | "signup">("login");
 
   useEffect(() => {
     let stopListening: (() => void) | null = null;
@@ -83,52 +85,68 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (userEmail === null) {
-    return (
-      <div className="auth-page">
-        <div className="auth-card">
-          <div className="auth-badge">Pose Tracker</div>
+if (userEmail === null) {
+  const isSignup = authMode === "signup";
 
-          <h1 className="auth-title">Welcome back</h1>
+  return (
+    <div className="auth-page">
+      <div className="auth-card">
+        <div className="auth-badge">Pose Tracker</div>
 
-          <p className="auth-subtitle">
-            Sign in to record training sessions, save pose data, and review your
-            archive.
-          </p>
+        <h1 className="auth-title">
+          {isSignup ? "Create account" : "Welcome back"}
+        </h1>
 
-          <div className="auth-form">
-            <input
-              className="auth-input"
-              type="email"
-              placeholder="Email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
-            />
+        <p className="auth-subtitle">
+          {isSignup
+            ? "Create an account to save your training sessions and review them later."
+            : "Sign in to record training sessions, save pose data, and review your archive."}
+        </p>
 
-            <input
-              className="auth-input"
-              type="password"
-              placeholder="Password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
-            />
+        <div className="auth-form">
+          <input
+            className="auth-input"
+            type="email"
+            placeholder="Email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+          />
 
-            <button className="btn auth-main-button" onClick={login}>
-              Login
-            </button>
+          <input
+            className="auth-input"
+            type="password"
+            placeholder="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete={isSignup ? "new-password" : "current-password"}
+          />
 
-            <button className="btn btn-secondary" onClick={signUp}>
-              Create account
-            </button>
+          <button
+            className="btn auth-main-button"
+            onClick={isSignup ? signUp : login}
+          >
+            {isSignup ? "Create account" : "Login"}
+          </button>
 
-            {message && <div className="auth-message">{message}</div>}
-          </div>
+          <button
+            className="btn btn-secondary"
+            onClick={() => {
+              setMessage("");
+              setAuthMode(isSignup ? "login" : "signup");
+            }}
+          >
+            {isSignup
+              ? "Already have an account? Back to login"
+              : "No account yet? Create one"}
+          </button>
+
+          {message && <div className="auth-message">{message}</div>}
         </div>
       </div>
-    );
-  }
+    </div>
+  );
+}
 
   return (
     <div>
