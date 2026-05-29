@@ -306,3 +306,30 @@ Environment variables such as Supabase URLs and API keys must not be committed t
 ## Submission Notes
 
 The project is intended as a practical implementation of a browser-based pose tracking system. The main focus is the complete data flow from camera recording, through browser-based pose analysis, to persistent storage and archive playback.
+
+## Quellen und verwendete Ressourcen
+
+Für die Umsetzung des Projekts wurden die offiziellen Dokumentationen der eingesetzten Technologien verwendet:
+
+- React: https://react.dev/
+- Vite: https://vite.dev/guide/
+- TypeScript: https://www.typescriptlang.org/docs/
+- TensorFlow.js / MoveNet Pose Detection: https://github.com/tensorflow/tfjs-models/tree/master/pose-detection
+- Supabase Docs: https://supabase.com/docs
+- Node.js: https://nodejs.org/en/docs
+- Express: https://expressjs.com/
+- MediaRecorder API: https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder
+- Progressive Web Apps: https://web.dev/explore/progressive-web-apps
+- Vite PWA Plugin: https://vite-pwa-org.netlify.app/
+- Docker: https://docs.docker.com/
+- Docker Compose: https://docs.docker.com/compose/
+- Nginx: https://nginx.org/en/docs/
+- Let’s Encrypt / Certbot: https://certbot.eff.org/
+- Jest: https://jestjs.io/docs/getting-started
+- Cypress: https://docs.cypress.io/
+
+App-Icon:
+- Movement icons created by Flat Icons - Flaticon: https://www.flaticon.com/free-icons/movement
+
+KI-Hinweis:
+- KI wurde unterstützend für Debugging, Strukturierung der Dokumentation und Verständnisfragen verwendet. Die Implementierung, Tests und finalen Projektentscheidungen wurden vom Autor geprüft und angepasst.
