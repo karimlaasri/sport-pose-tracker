@@ -332,4 +332,4 @@ App-Icon:
 - Movement icons created by Flat Icons - Flaticon: https://www.flaticon.com/free-icons/movement
 
 KI-Hinweis:
-- KI wurde unterstützend für Debugging, Strukturierung der Dokumentation und Verständnisfragen verwendet. Die Implementierung, Tests und finalen Projektentscheidungen wurden vom Autor geprüft und angepasst.
+KI wurde unterstützend als Hilfsmittel für Debugging, Strukturierung der Dokumentation und Verständnisfragen verwendet. Die Verantwortung für die technische Umsetzung, die Tests und die finalen Projektentscheidungen liegt beim Verfasser.
